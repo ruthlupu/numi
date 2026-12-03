@@ -15,6 +15,7 @@
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 16px); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type=range] { accent-color: #10b981; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col select-none">
@@ -55,7 +56,7 @@
     </div>
   </div>
 
-  <!-- ASISTENTE DE CONFIGURACIÓN INICIAL (ONBOARDING EN 5 PASOS) -->
+  <!-- ASISTENTE DE CONFIGURACIÓN INICIAL (ONBOARDING EN 5 PASOS REORDENADOS) -->
   <div id="onboarding-screen" class="hidden fixed inset-0 bg-slate-950 z-40 flex flex-col justify-between p-6 overflow-y-auto">
     <div class="max-w-md w-full mx-auto space-y-6 pt-2">
       <div class="space-y-2">
@@ -70,8 +71,8 @@
 
       <!-- Paso 1: Perfil y Saldos iniciales -->
       <div id="ob-step-1" class="space-y-4">
-        <h2 class="text-2xl font-bold">Configura tu punto de partida</h2>
-        <p class="text-xs text-slate-400">Indica tu nombre y tus saldos iniciales. Todo parte de cero hasta que lo definas.</p>
+        <h2 class="text-2xl font-bold">Tu punto de partida</h2>
+        <p class="text-xs text-slate-400">Indica tu nombre y tus saldos iniciales. Todo comienza en cero hasta que lo configures.</p>
         <div class="space-y-3 pt-1">
           <div>
             <label class="block text-xs text-slate-300 mb-1">Tu nombre o alias</label>
@@ -91,15 +92,25 @@
         </div>
       </div>
 
-      <!-- Paso 2: Bolsa para gastos variables / caprichos -->
+      <!-- Paso 2: Ingresos fijos (antes de calcular sugerencia) -->
       <div id="ob-step-2" class="hidden space-y-4">
-        <h2 class="text-2xl font-bold">Presupuesto para el día a día</h2>
-        <p class="text-xs text-slate-400">¿Cuánto dinero de tu cuenta decides asignar este mes para gastos flexibles, caprichos o imprevistos? Tu límite diario se calculará únicamente sobre esta cantidad.</p>
-        <div class="pt-2">
-          <label class="block text-xs text-slate-300 mb-1">Presupuesto mensual flexible (€)</label>
-          <input type="number" step="0.01" id="ob-flex-budget" placeholder="Ej. 300.00"
-            class="w-full bg-slate-900 border border-emerald-500/40 rounded-xl p-4 text-lg font-bold text-emerald-400" />
+        <h2 class="text-2xl font-bold">Ingresos fijos mensuales</h2>
+        <p class="text-xs text-slate-400">Añade tus ingresos periódicos habituales para calcular cuánto puedes ahorrar y gastar.</p>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+          <div class="grid grid-cols-3 gap-2">
+            <input type="text" id="ob-inc-name" placeholder="Concepto" class="col-span-2 bg-slate-800 rounded-xl px-3 py-2 text-xs" />
+            <input type="number" step="0.01" id="ob-inc-amt" placeholder="€" class="bg-slate-800 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 text-xs text-slate-300">
+              <input type="checkbox" id="ob-inc-received" class="rounded accent-emerald-500" /> Ya recibido este mes
+            </label>
+            <button type="button" onclick="obAddIncome()" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+              + Añadir
+            </button>
+          </div>
         </div>
+        <div id="ob-inc-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
       </div>
 
       <!-- Paso 3: Gastos fijos -->
@@ -123,31 +134,10 @@
         <div id="ob-fix-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
       </div>
 
-      <!-- Paso 4: Ingresos fijos -->
+      <!-- Paso 4: Planes futuros -->
       <div id="ob-step-4" class="hidden space-y-4">
-        <h2 class="text-2xl font-bold">Ingresos fijos mensuales</h2>
-        <p class="text-xs text-slate-400">Añade tus ingresos periódicos habituales.</p>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2.5">
-          <div class="grid grid-cols-3 gap-2">
-            <input type="text" id="ob-inc-name" placeholder="Concepto" class="col-span-2 bg-slate-800 rounded-xl px-3 py-2 text-xs" />
-            <input type="number" step="0.01" id="ob-inc-amt" placeholder="€" class="bg-slate-800 rounded-xl px-3 py-2 text-xs" />
-          </div>
-          <div class="flex items-center justify-between">
-            <label class="flex items-center gap-2 text-xs text-slate-300">
-              <input type="checkbox" id="ob-inc-received" class="rounded accent-emerald-500" /> Ya recibido este mes
-            </label>
-            <button type="button" onclick="obAddIncome()" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-              + Añadir
-            </button>
-          </div>
-        </div>
-        <div id="ob-inc-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
-      </div>
-
-      <!-- Paso 5: Planes futuros -->
-      <div id="ob-step-5" class="hidden space-y-4">
         <h2 class="text-2xl font-bold">Gastos anticipados y planes</h2>
-        <p class="text-xs text-slate-400">Crea carpetas para compras futuras, eventos o regalos que quieras desglosar por artículos.</p>
+        <p class="text-xs text-slate-400">Crea carpetas para compras futuras o eventos que quieras desglosar por artículos.</p>
         <div class="flex gap-2">
           <input type="text" id="ob-plan-name" placeholder="Ej. Compras evento especial" class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs" />
           <button type="button" onclick="obAddPlan()" class="bg-purple-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">
@@ -155,6 +145,38 @@
           </button>
         </div>
         <div id="ob-plan-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <!-- Paso 5: Sugerencia automática de Bolsa Flexible + Ajuste con Slider -->
+      <div id="ob-step-5" class="hidden space-y-4">
+        <h2 class="text-2xl font-bold">Tu presupuesto libre sugerido</h2>
+        <p class="text-xs text-slate-400">Calculado automáticamente según tu margen neto para maximizar tu ahorro sin quedarte sin margen diario.</p>
+        
+        <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-4 space-y-4">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-400">Margen neto disponible:</span>
+            <strong id="ob-margin-display" class="text-white text-sm">0,00 €</strong>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex justify-between items-baseline">
+              <label class="text-xs text-emerald-400 font-semibold">Para gastos libres / caprichos</label>
+              <button type="button" onclick="applySuggestedFlexInOnboarding()" class="text-[11px] underline text-slate-400">Restaurar sugerencia</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stepObFlex(-10)" class="w-10 h-10 rounded-xl bg-slate-800 font-bold text-base">-10</button>
+              <input type="number" step="5" id="ob-flex-budget" oninput="syncObSliderFromInput()"
+                class="flex-1 bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-center text-lg font-extrabold text-emerald-400" />
+              <button type="button" onclick="stepObFlex(10)" class="w-10 h-10 rounded-xl bg-slate-800 font-bold text-base">+10</button>
+            </div>
+            <input type="range" id="ob-flex-slider" min="0" max="1000" step="5" oninput="syncObInputFromSlider()" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="bg-slate-950/70 rounded-xl p-3 flex justify-between items-center text-xs border border-slate-800">
+            <span class="text-slate-300">Ahorro extra estimado este mes:</span>
+            <strong id="ob-extra-savings-display" class="text-emerald-400 text-sm">0,00 €</strong>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -180,8 +202,8 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="openEditFlexBudgetModal()" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-emerald-400 flex items-center gap-1">
-          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Tope mes
+        <button onclick="openEditFlexBudgetModal()" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium text-emerald-400 flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Ajustar tope
         </button>
       </div>
     </header>
@@ -224,9 +246,9 @@
         </div>
       </div>
 
-      <!-- Resumen de Compromisos y Planes -->
+      <!-- Resumen de Compromisos y Ahorro Extra Estimado -->
       <div class="bg-slate-900 border border-slate-800/80 rounded-2xl p-4 space-y-2.5">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Compromisos del mes</h3>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Balance y Compromisos del mes</h3>
         <div class="flex justify-between text-sm">
           <span class="text-slate-300">Ingresos fijos pendientes</span>
           <span id="dash-pending-income" class="font-semibold text-emerald-400">+0,00 €</span>
@@ -238,6 +260,10 @@
         <div class="flex justify-between text-sm">
           <span class="text-slate-300">Planes futuros pendientes</span>
           <span id="dash-pending-plans" class="font-semibold text-purple-400">-0,00 €</span>
+        </div>
+        <div class="border-t border-slate-800 pt-2 flex justify-between text-sm font-bold">
+          <span class="text-slate-200">Capacidad de ahorro extra</span>
+          <span id="dash-extra-savings" class="text-emerald-400">0,00 €</span>
         </div>
       </div>
 
@@ -293,14 +319,12 @@
 
     <!-- VISTA 3: ANÁLISIS VISUAL E IA -->
     <main id="view-analytics" class="hidden px-5 space-y-5 flex-1">
-      <!-- Filtro temporal -->
       <div class="grid grid-cols-3 bg-slate-900 p-1 rounded-xl border border-slate-800">
         <button onclick="setAnalyticsPeriod('day')" id="period-day" class="py-1.5 text-xs font-semibold rounded-lg text-slate-400">Hoy</button>
         <button onclick="setAnalyticsPeriod('week')" id="period-week" class="py-1.5 text-xs font-semibold rounded-lg text-slate-400">Esta semana</button>
         <button onclick="setAnalyticsPeriod('month')" id="period-month" class="py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white">Este mes</button>
       </div>
 
-      <!-- Gráfico de Rosquilla (Ruleta) -->
       <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
         <div class="flex justify-between items-center">
           <h3 class="text-sm font-bold">Distribución de gastos</h3>
@@ -310,11 +334,9 @@
           <canvas id="expenses-donut-chart"></canvas>
           <div id="chart-empty-msg" class="hidden text-xs text-slate-500 text-center">Sin gastos registrados en este periodo</div>
         </div>
-        <!-- Desglose por categorías -->
         <div id="analytics-category-breakdown" class="space-y-2 pt-2 border-t border-slate-800"></div>
       </div>
 
-      <!-- Diagnóstico IA Integrado -->
       <div class="bg-gradient-to-br from-indigo-950 to-slate-900 border border-indigo-500/30 rounded-3xl p-5 space-y-3">
         <div class="flex items-center gap-2 text-indigo-400">
           <i data-lucide="bot" class="w-5 h-5"></i>
@@ -324,15 +346,13 @@
       </div>
     </main>
 
-    <!-- VISTA 4: PLANES Y OBJETIVOS DE AHORRO (GAMIFICACIÓN) -->
+    <!-- VISTA 4: METAS DE AHORRO Y PLANES FUTUROS -->
     <main id="view-plans" class="hidden px-5 space-y-5 flex-1">
-      <!-- Sub-tabs: Objetivos de Ahorro vs Planes de Compra -->
       <div class="grid grid-cols-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
         <button id="subtab-goals" onclick="setPlansSubtab('goals')" class="py-2 text-xs font-semibold rounded-lg bg-slate-800 text-white">Objetivos Ahorro</button>
         <button id="subtab-shopping" onclick="setPlansSubtab('shopping')" class="py-2 text-xs font-semibold rounded-lg text-slate-400">Planes Futuros</button>
       </div>
 
-      <!-- Sección Objetivos de Ahorro -->
       <div id="section-saving-goals" class="space-y-4">
         <div class="flex justify-between items-center">
           <p class="text-xs text-slate-400">Metas semanales, mensuales o anuales</p>
@@ -343,7 +363,6 @@
         <div id="goals-list" class="space-y-3"></div>
       </div>
 
-      <!-- Sección Planes de Compra Futuros -->
       <div id="section-future-plans" class="hidden space-y-4">
         <div class="flex justify-between items-center">
           <p class="text-xs text-slate-400">Desglosa eventos o compras previstas</p>
@@ -368,7 +387,6 @@
 
     <!-- VISTA 6: PERFIL, GAMIFICACIÓN Y CATEGORÍAS PERSONALIZADAS -->
     <main id="view-profile" class="hidden px-5 space-y-5 flex-1">
-      <!-- Tarjeta de Perfil y Foto -->
       <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex items-center gap-4">
         <div class="relative">
           <img id="profile-avatar" src="" alt="Foto perfil" class="w-20 h-20 rounded-full object-cover border-2 border-emerald-500 bg-slate-800" />
@@ -384,7 +402,7 @@
               <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
             </button>
           </div>
-          <p id="profile-email-label" class="text-xs text-slate-400">correo@ejemplo.com</p>
+          <p id="profile-email-label" class="text-xs text-slate-400">usuario@ejemplo.com</p>
           <div class="pt-1">
             <span id="profile-rank-title" class="text-[11px] font-semibold bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full">
               Nivel 1 · Explorador
@@ -393,7 +411,6 @@
         </div>
       </div>
 
-      <!-- Barra de Gamificación (XP y Logros) -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
         <div class="flex justify-between items-center text-xs">
           <span class="font-semibold text-amber-400 flex items-center gap-1.5">
@@ -404,10 +421,9 @@
         <div class="h-2.5 w-full bg-slate-800 rounded-full overflow-hidden">
           <div id="xp-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-300" style="width: 10%"></div>
         </div>
-        <p class="text-[11px] text-slate-400">Ganas XP cada vez que aportas a tus objetivos de ahorro o mantienes tu gasto diario por debajo del límite.</p>
+        <p class="text-[11px] text-slate-400">Ganas XP cada vez que aportas a tus objetivos de ahorro o registras tus movimientos diarios.</p>
       </div>
 
-      <!-- Gestor de Categorías 100% Personalizables -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex justify-between items-center">
           <div>
@@ -421,7 +437,6 @@
         <div id="profile-categories-list" class="space-y-2"></div>
       </div>
 
-      <!-- Apariencia y Opciones de Cuenta -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
         <div>
           <label class="text-xs font-semibold text-slate-300 block mb-2">Color de la aplicación</label>
@@ -451,7 +466,7 @@
     <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
   </button>
 
-  <!-- BARRA DE NAVEGACIÓN INFERIOR (5 PESTAÑAS) -->
+  <!-- BARRA DE NAVEGACIÓN INFERIOR -->
   <nav id="bottom-nav" class="hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 safe-bottom z-30">
     <div class="max-w-md mx-auto grid grid-cols-5 py-2">
       <button onclick="switchTab('dashboard')" class="nav-btn flex flex-col items-center gap-1 text-emerald-400" data-tab="dashboard">
@@ -537,6 +552,24 @@
 
     let userData = getEmptyUserData();
 
+    // --- MOTOR DE SUGERENCIA AUTOMÁTICA DE PRESUPUESTO LIBRE ---
+    function computeSmartBudgetSuggestion() {
+      const totalMonthlyIncome = (userData.fixedIncomes || []).reduce((s, i) => s + Number(i.amount), 0);
+      const totalMonthlyFixedExp = (userData.fixedExpenses || []).reduce((s, f) => s + Number(f.amount), 0);
+      const pendingPlansTotal = (userData.plans || []).reduce((acc, plan) => {
+        return acc + plan.items.filter(item => !item.bought).reduce((s, item) => s + Number(item.price), 0);
+      }, 0);
+
+      // Si hay ingresos fijos registrados, usamos flujo mensual; si no, saldo disponible en cuenta principal
+      const checkingBal = userData.accounts.filter(a => a.type === 'checking').reduce((s, a) => s + Number(a.balance), 0);
+      const basePool = totalMonthlyIncome > 0 ? totalMonthlyIncome : checkingBal;
+
+      const netMargin = Math.max(0, basePool - totalMonthlyFixedExp - pendingPlansTotal);
+      // Sugerencia: 40% para gastos flexibles/caprichos, 60% reservado para ahorro extra (redondeado a múltiplos de 5€)
+      const suggestedFlex = Math.round((netMargin * 0.40) / 5) * 5;
+      return { netMargin, suggestedFlex };
+    }
+
     // --- AUTENTICACIÓN ---
     const authForm = document.getElementById('auth-form');
     const toggleAuthBtn = document.getElementById('toggle-auth-mode');
@@ -590,7 +623,6 @@
         if (docSnap.exists()) {
           const raw = docSnap.data();
           userData = { ...getEmptyUserData(), ...raw };
-          // Migrar categorías si venían como array de strings de la versión anterior
           if (Array.isArray(raw.categories) && typeof raw.categories[0] === 'string') {
             const palette = ['#10b981', '#3b82f6', '#a855f7', '#f59e0b', '#ec4899', '#06b6d4', '#64748b'];
             userData.categories = raw.categories.map((c, idx) => ({
@@ -621,7 +653,7 @@
       await setDoc(doc(db, "users", currentUser.uid), userData);
     }
 
-    // --- ASISTENTE INICIAL (5 PASOS) ---
+    // --- ASISTENTE INICIAL (5 PASOS CON SUGERENCIA AUTOMÁTICA EN EL PASO 5) ---
     let obStep = 1;
     function showOnboarding() {
       obStep = 1;
@@ -635,7 +667,6 @@
       const savAcc = userData.accounts.find(a => a.type === 'savings');
       document.getElementById('ob-checking').value = mainAcc?.balance || '';
       document.getElementById('ob-savings').value = savAcc?.balance || '';
-      document.getElementById('ob-flex-budget').value = userData.monthlyFlexBudget || '';
       updateOnboardingUI();
     }
 
@@ -648,25 +679,68 @@
       document.getElementById('ob-prev-btn').classList.toggle('hidden', obStep === 1);
       document.getElementById('ob-next-btn').textContent = obStep === 5 ? 'Finalizar y entrar' : 'Siguiente';
       renderOnboardingLists();
+
+      if (obStep === 5) {
+        applySuggestedFlexInOnboarding();
+      }
+    }
+
+    window.applySuggestedFlexInOnboarding = () => {
+      const { netMargin, suggestedFlex } = computeSmartBudgetSuggestion();
+      document.getElementById('ob-margin-display').textContent = fmt(netMargin);
+      const maxSlider = Math.max(500, Math.ceil(netMargin / 50) * 50);
+      const slider = document.getElementById('ob-flex-slider');
+      slider.max = maxSlider;
+      slider.value = suggestedFlex;
+      document.getElementById('ob-flex-budget').value = suggestedFlex;
+      updateObExtraSavingsDisplay(netMargin, suggestedFlex);
+    };
+
+    window.syncObInputFromSlider = () => {
+      const val = parseFloat(document.getElementById('ob-flex-slider').value) || 0;
+      document.getElementById('ob-flex-budget').value = val;
+      const { netMargin } = computeSmartBudgetSuggestion();
+      updateObExtraSavingsDisplay(netMargin, val);
+    };
+
+    window.syncObSliderFromInput = () => {
+      const val = parseFloat(document.getElementById('ob-flex-budget').value) || 0;
+      const slider = document.getElementById('ob-flex-slider');
+      if (val > Number(slider.max)) slider.max = val;
+      slider.value = val;
+      const { netMargin } = computeSmartBudgetSuggestion();
+      updateObExtraSavingsDisplay(netMargin, val);
+    };
+
+    window.stepObFlex = (delta) => {
+      const input = document.getElementById('ob-flex-budget');
+      const nextVal = Math.max(0, (parseFloat(input.value) || 0) + delta);
+      input.value = nextVal;
+      syncObSliderFromInput();
+    };
+
+    function updateObExtraSavingsDisplay(netMargin, flexVal) {
+      const extraSav = Math.max(0, netMargin - flexVal);
+      document.getElementById('ob-extra-savings-display').textContent = fmt(extraSav);
     }
 
     function renderOnboardingLists() {
-      document.getElementById('ob-fix-list').innerHTML = userData.fixedExpenses.map(f => `
-        <div class="bg-slate-900 rounded-xl px-3 py-2 flex justify-between items-center text-xs">
-          <span>${f.name} (${f.paidThisMonth ? 'Pagado' : 'Pendiente'})</span>
-          <div class="flex items-center gap-2">
-            <strong class="text-amber-400">${fmt(f.amount)}</strong>
-            <button onclick="obRemoveFixed('${f.id}')" class="text-rose-400">✕</button>
-          </div>
-        </div>
-      `).join('');
-
       document.getElementById('ob-inc-list').innerHTML = userData.fixedIncomes.map(i => `
         <div class="bg-slate-900 rounded-xl px-3 py-2 flex justify-between items-center text-xs">
           <span>${i.name} (${i.receivedThisMonth ? 'Recibido' : 'Pendiente'})</span>
           <div class="flex items-center gap-2">
             <strong class="text-emerald-400">${fmt(i.amount)}</strong>
             <button onclick="obRemoveIncome('${i.id}')" class="text-rose-400">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('ob-fix-list').innerHTML = userData.fixedExpenses.map(f => `
+        <div class="bg-slate-900 rounded-xl px-3 py-2 flex justify-between items-center text-xs">
+          <span>${f.name} (${f.paidThisMonth ? 'Pagado' : 'Pendiente'})</span>
+          <div class="flex items-center gap-2">
+            <strong class="text-amber-400">${fmt(f.amount)}</strong>
+            <button onclick="obRemoveFixed('${f.id}')" class="text-rose-400">✕</button>
           </div>
         </div>
       `).join('');
@@ -678,19 +752,6 @@
         </div>
       `).join('');
     }
-
-    window.obAddFixed = () => {
-      const name = document.getElementById('ob-fix-name').value.trim();
-      const amount = parseFloat(document.getElementById('ob-fix-amt').value);
-      const paidThisMonth = document.getElementById('ob-fix-paid').checked;
-      if (!name || isNaN(amount)) return;
-      userData.fixedExpenses.push({ id: 'fix_' + Date.now(), name, amount, category: userData.categories[0]?.name || 'General', paidThisMonth });
-      document.getElementById('ob-fix-name').value = '';
-      document.getElementById('ob-fix-amt').value = '';
-      document.getElementById('ob-fix-paid').checked = false;
-      renderOnboardingLists();
-    };
-    window.obRemoveFixed = (id) => { userData.fixedExpenses = userData.fixedExpenses.filter(f => f.id !== id); renderOnboardingLists(); };
 
     window.obAddIncome = () => {
       const name = document.getElementById('ob-inc-name').value.trim();
@@ -704,6 +765,19 @@
       renderOnboardingLists();
     };
     window.obRemoveIncome = (id) => { userData.fixedIncomes = userData.fixedIncomes.filter(i => i.id !== id); renderOnboardingLists(); };
+
+    window.obAddFixed = () => {
+      const name = document.getElementById('ob-fix-name').value.trim();
+      const amount = parseFloat(document.getElementById('ob-fix-amt').value);
+      const paidThisMonth = document.getElementById('ob-fix-paid').checked;
+      if (!name || isNaN(amount)) return;
+      userData.fixedExpenses.push({ id: 'fix_' + Date.now(), name, amount, category: userData.categories[0]?.name || 'General', paidThisMonth });
+      document.getElementById('ob-fix-name').value = '';
+      document.getElementById('ob-fix-amt').value = '';
+      document.getElementById('ob-fix-paid').checked = false;
+      renderOnboardingLists();
+    };
+    window.obRemoveFixed = (id) => { userData.fixedExpenses = userData.fixedExpenses.filter(f => f.id !== id); renderOnboardingLists(); };
 
     window.obAddPlan = () => {
       const title = document.getElementById('ob-plan-name').value.trim();
@@ -724,7 +798,7 @@
         const savAcc = userData.accounts.find(a => a.type === 'savings');
         if (mainAcc) mainAcc.balance = chk;
         if (savAcc) savAcc.balance = sav;
-      } else if (obStep === 2) {
+      } else if (obStep === 5) {
         userData.monthlyFlexBudget = parseFloat(document.getElementById('ob-flex-budget').value) || 0;
       }
 
@@ -753,7 +827,7 @@
 
     function calculateMetrics() {
       const now = new Date();
-      const currentMonthPrefix = now.toISOString().slice(0, 7); // YYYY-MM
+      const currentMonthPrefix = now.toISOString().slice(0, 7);
 
       const checkingTotal = userData.accounts
         .filter(a => a.type === 'checking')
@@ -778,7 +852,6 @@
         return acc + planPending;
       }, 0);
 
-      // Gasto en movimientos flexibles este mes
       const flexSpentThisMonth = (userData.movements || [])
         .filter(m => m.type === 'expense' && (m.date || '').startsWith(currentMonthPrefix))
         .reduce((acc, m) => acc + Number(m.amount), 0);
@@ -786,11 +859,14 @@
       const flexTotal = Number(userData.monthlyFlexBudget || 0);
       const flexRemaining = flexTotal - flexSpentThisMonth;
 
+      // Capacidad de ahorro extra tras descontar fijos, planes y la bolsa flexible
+      const extraSavingsCapacity = Math.max(0, (checkingTotal + pendingIncome - pendingFixed - pendingPlans) - Math.max(0, flexRemaining));
+
       const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
       const daysLeft = Math.max(1, lastDay - now.getDate() + 1);
       const dailyBudget = Math.max(0, flexRemaining / daysLeft);
 
-      return { checkingTotal, savingsTotal, pendingIncome, pendingFixed, pendingPlans, flexTotal, flexSpentThisMonth, flexRemaining, daysLeft, dailyBudget };
+      return { checkingTotal, savingsTotal, pendingIncome, pendingFixed, pendingPlans, flexTotal, flexSpentThisMonth, flexRemaining, extraSavingsCapacity, daysLeft, dailyBudget };
     }
 
     // --- RENDERIZADO GLOBAL ---
@@ -802,14 +878,12 @@
       document.getElementById('current-date-label').textContent = now.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
       document.getElementById('header-title').textContent = `Hola, ${userData.displayName || 'Usuario'}`;
       
-      // Avatar y Nivel
       const avatarSrc = userData.avatarBase64 || DEFAULT_AVATAR;
       document.getElementById('header-avatar').src = avatarSrc;
       document.getElementById('profile-avatar').src = avatarSrc;
       const level = Math.floor((userData.xp || 0) / 500) + 1;
       document.getElementById('header-level-badge').textContent = `Nv.${level}`;
 
-      // Tarjeta Principal
       document.getElementById('days-left-badge').textContent = `Quedan ${m.daysLeft} días`;
       document.getElementById('daily-budget-amount').textContent = fmt(m.dailyBudget);
       document.getElementById('flex-remaining-label').textContent = fmt(m.flexRemaining);
@@ -817,12 +891,12 @@
       const pct = m.flexTotal > 0 ? Math.max(0, Math.min(100, (m.flexRemaining / m.flexTotal) * 100)) : 0;
       document.getElementById('flex-progress-bar').style.width = `${pct}%`;
 
-      // Saldos y Compromisos
       document.getElementById('dash-checking').textContent = fmt(m.checkingTotal);
       document.getElementById('dash-savings').textContent = fmt(m.savingsTotal);
       document.getElementById('dash-pending-income').textContent = `+${fmt(m.pendingIncome)}`;
       document.getElementById('dash-pending-fixed').textContent = `-${fmt(m.pendingFixed)}`;
       document.getElementById('dash-pending-plans').textContent = `-${fmt(m.pendingPlans)}`;
+      document.getElementById('dash-extra-savings').textContent = fmt(m.extraSavingsCapacity);
 
       renderMovements();
       renderAnalytics();
@@ -973,7 +1047,6 @@
       const totalSpent = filteredExpenses.reduce((s, m) => s + Number(m.amount), 0);
       document.getElementById('analytics-total-spent').textContent = fmt(totalSpent);
 
-      // Agrupar por categoría
       const grouped = {};
       filteredExpenses.forEach(m => {
         grouped[m.category] = (grouped[m.category] || 0) + Number(m.amount);
@@ -1026,17 +1099,17 @@
         }).join('');
       }
 
-      // Motor de Diagnóstico IA
       renderAIInsights(entries, totalSpent);
     }
 
     function renderAIInsights(sortedCategories, periodSpent) {
       const container = document.getElementById('ai-insights-container');
       const m = calculateMetrics();
+      const { suggestedFlex } = computeSmartBudgetSuggestion();
       const insights = [];
 
       if (m.flexTotal <= 0) {
-        insights.push("• Aún no has definido un <strong>tope mensual para gastos flexibles</strong>. Configúralo arriba en <em>Tope mes</em> para que pueda calcular tu ritmo óptimo de ahorro diario.");
+        insights.push(`• <strong>Sugerencia automática disponible:</strong> Según tu margen actual, te recomiendo fijar un tope mensual de <strong>${fmt(suggestedFlex)}</strong> para gastos libres. Púlsalo arriba en <em>Ajustar tope</em>.`);
       } else {
         const now = new Date();
         const totalDaysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -1044,10 +1117,10 @@
 
         if (m.flexSpentThisMonth > expectedSpentByToday * 1.15) {
           const excess = m.flexSpentThisMonth - expectedSpentByToday;
-          insights.push(`• <strong>Alerta de ritmo:</strong> Llevas gastado <strong>${fmt(m.flexSpentThisMonth)}</strong> de tu bolsa flexible, lo que supone <strong>${fmt(excess)}</strong> por encima del ritmo lineal recomendado para hoy. Reduce el gasto diario a <strong>${fmt(m.dailyBudget)}</strong> para cerrar el mes en positivo.`);
+          insights.push(`• <strong>Alerta de ritmo:</strong> Llevas gastado <strong>${fmt(m.flexSpentThisMonth)}</strong> de tu bolsa libre (<strong>${fmt(excess)}</strong> por encima del ritmo lineal para hoy). Mantén tu gasto diario por debajo de <strong>${fmt(m.dailyBudget)}</strong>.`);
         } else {
           const savedPace = Math.max(0, expectedSpentByToday - m.flexSpentThisMonth);
-          insights.push(`• <strong>Buen control:</strong> Vas <strong>${fmt(savedPace)}</strong> por debajo de tu ritmo máximo previsto. Si mantienes esta tendencia, podrías transferir ese excedente directamente a tus objetivos de ahorro a fin de mes.`);
+          insights.push(`• <strong>Buen control:</strong> Vas <strong>${fmt(savedPace)}</strong> por debajo de tu ritmo máximo previsto. Tienes margen para apartar <strong>${fmt(m.extraSavingsCapacity)}</strong> extra hacia tus objetivos este mes.`);
         }
       }
 
@@ -1055,7 +1128,7 @@
         const [topCat, topAmt] = sortedCategories[0];
         const topPct = periodSpent > 0 ? Math.round((topAmt / periodSpent) * 100) : 0;
         const potentialYearlySave = topAmt * 0.15 * 12;
-        insights.push(`• <strong>Área principal de gasto:</strong> <strong>${topCat}</strong> concentra el <strong>${topPct}%</strong> de tus salidas en este periodo (${fmt(topAmt)}). Recortar solo un 15% en esta partida liberaría <strong>${fmt(topAmt * 0.15)}</strong> este mes (equivalente a <strong>${fmt(potentialYearlySave)}/año</strong>).`);
+        insights.push(`• <strong>Área principal de gasto:</strong> <strong>${topCat}</strong> representa el <strong>${topPct}%</strong> de tus salidas en este periodo (${fmt(topAmt)}). Reducir un 15% esta partida liberaría <strong>${fmt(topAmt * 0.15)}</strong> al mes (<strong>${fmt(potentialYearlySave)}/año</strong>).`);
       } else {
         insights.push("• Registra tus gastos flexibles categorizados para detectar patrones de consumo y calcular oportunidades de recorte.");
       }
@@ -1195,7 +1268,6 @@
       `).join('');
     }
 
-    // Subida y compresión de foto de perfil
     window.handleAvatarUpload = (event) => {
       const file = event.target.files[0];
       if (!file) return;
@@ -1360,20 +1432,70 @@
       }
     };
 
-    // Modal: Editar bolsa flexible del mes
+    // Modal: Editar bolsa flexible del mes con Sugerencia Automática y Slider
     window.openEditFlexBudgetModal = () => {
+      const { netMargin, suggestedFlex } = computeSmartBudgetSuggestion();
+      const currentFlex = Number(userData.monthlyFlexBudget || 0);
+      const maxSlider = Math.max(500, Math.ceil(Math.max(netMargin, currentFlex) / 50) * 50);
+
       modalContent.innerHTML = `
-        <h3 class="text-lg font-bold">Presupuesto mensual flexible</h3>
-        <p class="text-xs text-slate-400">Define cuánto dinero asignas este mes para tus gastos diarios, caprichos o imprevistos.</p>
-        <form id="form-flex" class="space-y-3">
-          <input type="number" step="0.01" id="input-flex-budget" value="${userData.monthlyFlexBudget || 0}" required class="w-full bg-slate-800 rounded-xl p-3 text-base font-bold" />
-          <div class="flex gap-2 pt-2">
+        <div class="space-y-1">
+          <h3 class="text-lg font-bold">Presupuesto mensual flexible</h3>
+          <p class="text-xs text-slate-400">Ajusta cuánto asignas este mes a gastos libres y cuánto dejas para ahorro extra.</p>
+        </div>
+        <form id="form-flex" class="space-y-4">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex justify-between items-center text-xs">
+            <span class="text-slate-400">Sugerencia inteligente:</span>
+            <button type="button" onclick="setModalFlexValue(${suggestedFlex})" class="bg-emerald-500/20 text-emerald-400 font-bold px-2.5 py-1 rounded-lg">
+              Aplicar ${fmt(suggestedFlex)}
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stepModalFlex(-10)" class="w-11 h-11 rounded-xl bg-slate-800 font-bold text-base">-10</button>
+              <input type="number" step="5" id="input-flex-budget" value="${currentFlex}" oninput="syncModalSliderFromInput()" required
+                class="flex-1 bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-center text-xl font-extrabold text-emerald-400" />
+              <button type="button" onclick="stepModalFlex(10)" class="w-11 h-11 rounded-xl bg-slate-800 font-bold text-base">+10</button>
+            </div>
+            <input type="range" id="modal-flex-slider" min="0" max="${maxSlider}" step="5" value="${currentFlex}" oninput="syncModalInputFromSlider()" class="w-full cursor-pointer" />
+          </div>
+
+          <div class="bg-slate-800/50 rounded-xl p-3 flex justify-between items-center text-xs">
+            <span class="text-slate-300">Margen restante para ahorro extra:</span>
+            <strong id="modal-extra-sav-preview" class="text-emerald-400 text-sm">${fmt(Math.max(0, netMargin - currentFlex))}</strong>
+          </div>
+
+          <div class="flex gap-2 pt-1">
             <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-slate-800 text-sm">Cancelar</button>
-            <button type="submit" class="flex-1 py-3 rounded-xl bg-emerald-600 font-semibold text-sm">Guardar</button>
+            <button type="submit" class="flex-1 py-3 rounded-xl bg-emerald-600 font-semibold text-sm">Guardar tope</button>
           </div>
         </form>
       `;
       modalBackdrop.classList.remove('hidden');
+
+      window.setModalFlexValue = (v) => {
+        document.getElementById('input-flex-budget').value = v;
+        syncModalSliderFromInput();
+      };
+      window.stepModalFlex = (d) => {
+        const inp = document.getElementById('input-flex-budget');
+        inp.value = Math.max(0, (parseFloat(inp.value) || 0) + d);
+        syncModalSliderFromInput();
+      };
+      window.syncModalInputFromSlider = () => {
+        const v = parseFloat(document.getElementById('modal-flex-slider').value) || 0;
+        document.getElementById('input-flex-budget').value = v;
+        document.getElementById('modal-extra-sav-preview').textContent = fmt(Math.max(0, netMargin - v));
+      };
+      window.syncModalSliderFromInput = () => {
+        const v = parseFloat(document.getElementById('input-flex-budget').value) || 0;
+        const sl = document.getElementById('modal-flex-slider');
+        if (v > Number(sl.max)) sl.max = v;
+        sl.value = v;
+        document.getElementById('modal-extra-sav-preview').textContent = fmt(Math.max(0, netMargin - v));
+      };
+
       document.getElementById('form-flex').onsubmit = async (e) => {
         e.preventDefault();
         userData.monthlyFlexBudget = parseFloat(document.getElementById('input-flex-budget').value) || 0;
@@ -1413,7 +1535,6 @@
           const oldName = existing.name;
           existing.name = name;
           existing.color = color;
-          // Actualizar movimientos con el nuevo nombre
           userData.movements.forEach(m => { if (m.category === oldName) m.category = name; });
         } else {
           userData.categories.push({ id: 'cat_' + Date.now(), name, color });
